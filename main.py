@@ -1,40 +1,50 @@
-"""make.fun first-to-pass: even-square sum (evensq-1224).
+r"""Even-Square Sum — entri make.fun first-to-pass (python3 -P -s main.py).
 
-Algorithm: read the .in file as raw bytes and, for each whitespace-
-separated token, decide evenness from its LAST decimal digit only
-(tok[-1] in b"02468") — no int parsing for odd tokens, and negatives
-work too because e.g. "-13" ends in "3" (odd). For every even token,
-convert to int exactly and add its square to the total. Python's
-arbitrary-precision big-int arithmetic keeps the running sum exact
-regardless of magnitude, so there is no overflow. The final exact sum
-is written as "<total>\n" (ASCII) to the matching .out file.
+Membaca satu-satunya berkas /input/<id>.in, menjumlahkan KUADRAT semua
+bilangan genap di dalamnya secara persis dengan aritmetika big-int Python,
+lalu menulis hasilnya sebagai satu baris desimal + b"\n" ke /output/<id>.out
+dengan <id> yang sama.
+
+Kegenapan tiap token ditentukan dari digit desimal TERAKHIR token byte
+mentahnya (anggota b"02468"); sah juga untuk token negatif seperti b"-13",
+karena tanda tidak mengubah parity. Token ganjil tidak pernah di-parse ke
+int, sehingga token berdigit banyak yang ganjil lolos tanpa konversi
+big-int. Token dipisah whitespace apa pun via bytes.split() (LF hilang pun
+diterima). Tidak ada cetakan ke stdout.
 """
 
 import os
 
-IN_DIR = "/input"
-OUT_DIR = "/output"
-EVEN_DIGITS = b"02468"
+INPUT_DIR = "/input"
+OUTPUT_DIR = "/output"
+EVEN_LAST_DIGITS = frozenset(b"02468")
+
+
+def solve(data: bytes) -> int:
+    """Jumlahkan kuadrat semua bilangan genap dalam data (token hasil split whitespace)."""
+    total = 0
+    for token in data.split():
+        if token[-1] in EVEN_LAST_DIGITS:  # parity digit terakhir; token ganjil tak di-parse
+            value = int(token)  # big-int Python: persis, token hingga 1.000 digit
+            total += value * value
+    return total
 
 
 def main() -> None:
-    names = sorted(n for n in os.listdir(IN_DIR) if n.endswith(".in"))
-    in_name = names[0]
-    with open(os.path.join(IN_DIR, in_name), "rb") as f:
+    in_files = [n for n in os.listdir(INPUT_DIR) if n.endswith(".in")]
+    if not in_files:
+        raise SystemExit(f"error: tidak ada berkas *.in di {INPUT_DIR}/ — grader harus menaruh tepat satu")
+    (in_name,) = in_files
+
+    with open(os.path.join(INPUT_DIR, in_name), "rb") as f:
         data = f.read()
 
-    total = 0
-    for tok in data.split():
-        # Parity of a decimal int is its last digit; bytes check avoids
-        # parsing odd tokens (incl. negatives: "-13" ends in "3" -> odd).
-        if tok[-1] in EVEN_DIGITS:
-            value = int(tok)
-            total += value * value
+    total = solve(data)
 
-    os.makedirs(OUT_DIR, exist_ok=True)
-    with open(os.path.join(OUT_DIR, in_name[:-3] + ".out"), "w",
-              encoding="ascii") as f:
-        f.write(str(total) + "\n")
+    out_name = in_name[:-3] + ".out"  # <id>.in -> <id>.out, <id> tetap sama
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    with open(os.path.join(OUTPUT_DIR, out_name), "wb") as f:
+        f.write(b"%d\n" % total)
 
 
 if __name__ == "__main__":
